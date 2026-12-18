@@ -24,13 +24,14 @@ def clamp(value: str, limit: int) -> str:
 
 
 def title_and_body(cards: Sequence[Card], hide_subject: bool) -> tuple[str, str]:
-    """One card shows its sender; several collapse into one summary."""
+    """The sender is always visible; the setting only hides the subject."""
     if len(cards) > 1:
-        return f"Новых писем: {len(cards)}", "Открыть список писем"
+        return f"Новых писем: {len(cards)}", clamp(cards[-1].sender, MAX_BODY)
     card = cards[0]
+    sender = clamp(card.sender, MAX_BODY)
     if hide_subject:
-        return f"Новое письмо в {APP_NAME}", "Открыть письмо"
-    return clamp(card.subject, MAX_TITLE) or "Без темы", clamp(card.sender, MAX_BODY)
+        return f"Новое письмо в {APP_NAME}", sender
+    return clamp(card.subject, MAX_TITLE) or "Без темы", sender
 
 
 def audio_for(settings: Settings, moment: datetime | None = None) -> Any:
