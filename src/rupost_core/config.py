@@ -10,7 +10,6 @@ from typing import Any
 
 SOUNDS = ("mail", "default", "silent")
 APP_NAME = "RuPost"
-MAX_EMAIL_MB = 10
 
 
 class ConfigError(ValueError):
@@ -61,10 +60,10 @@ class Settings:
     ca_file: str | None = None
     use_idle: bool = True
     poll_interval: float = 90.0
-    idle_renew: float = 60.0
+    idle_renew: float = 45.0
     socket_timeout: float = 20.0
-    max_email_bytes: int = MAX_EMAIL_MB * 1024 * 1024
-    hide_subject: bool = True
+    hide_subject: bool = False
+    web_url: str | None = None
     sound: str = "mail"
     quiet_from: int | None = None
     quiet_to: int | None = None
@@ -77,10 +76,6 @@ class Settings:
         # Namespace local state by mailbox only; never by password.
         parts = (self.imap_server, str(self.imap_port), self.email_user, self.imap_folder)
         return hashlib.sha256("\0".join(parts).encode()).hexdigest()
-
-    @property
-    def max_attachment_bytes(self) -> int:
-        return self.max_email_bytes
 
     def with_password(self, password: str) -> "Settings":
         return replace(self, email_pass=password)
@@ -99,6 +94,8 @@ class Settings:
         }
         if self.ca_file:
             data["ca_file"] = self.ca_file
+        if self.web_url:
+            data["web_url"] = self.web_url
         if self.quiet_from is not None and self.quiet_to is not None:
             data["quiet_from"] = self.quiet_from
             data["quiet_to"] = self.quiet_to
@@ -117,6 +114,9 @@ class Settings:
         sound = _text(data, "sound", "mail")
         if sound not in SOUNDS:
             raise ConfigError("Настройка sound: mail, default или silent")
+        web_url = _text(data, "web_url")
+        if web_url is not None and not web_url.lower().startswith(("http://", "https://")):
+            raise ConfigError("Настройка web_url должна начинаться с https:// или http://")
         folder = _text(data, "imap_folder", "INBOX")
         if not folder:
             raise ConfigError("imap_folder не может быть пустой")
@@ -138,10 +138,10 @@ class Settings:
             ca_file=_text(data, "ca_file"),
             use_idle=_flag(data, "use_idle", True),
             poll_interval=_number(data, "poll_interval", 90, 86400),
-            idle_renew=_number(data, "idle_renew", 60, 1740),
+            idle_renew=_number(data, "idle_renew", 45, 1740),
             socket_timeout=_number(data, "socket_timeout", 20, 120),
-            max_email_bytes=int(_number(data, "max_email_mb", MAX_EMAIL_MB, 50) * 1024 * 1024),
-            hide_subject=_flag(data, "hide_subject", True),
+            hide_subject=_flag(data, "hide_subject", False),
+            web_url=web_url,
             sound=sound,
             quiet_from=quiet.get("quiet_from"),
             quiet_to=quiet.get("quiet_to"),

@@ -12,7 +12,8 @@ SYNTHETIC = {"imap_server": "imap.example.invalid", "email_user": "user@example.
 def test_defaults_are_safe_and_password_never_persists():
     settings = Settings.from_mapping(SYNTHETIC).with_password("private-value")
     assert settings.imap_port == 993
-    assert settings.hide_subject is True
+    assert settings.hide_subject is False
+    assert settings.idle_renew == 45
     assert settings.sound == "mail"
     assert "private-value" not in repr(settings)
     assert "email_pass" not in settings.to_mapping()
@@ -45,6 +46,15 @@ def test_invalid_configuration_names_the_setting(payload, message):
     with pytest.raises(ConfigError) as error:
         Settings.from_mapping(payload)
     assert message in str(error.value)
+
+
+def test_web_url_is_optional_and_must_be_http():
+    assert Settings.from_mapping(SYNTHETIC).web_url is None
+    linked = Settings.from_mapping({**SYNTHETIC, "web_url": "https://mail.example.invalid/"})
+    assert linked.to_mapping()["web_url"] == "https://mail.example.invalid/"
+    with pytest.raises(ConfigError) as error:
+        Settings.from_mapping({**SYNTHETIC, "web_url": "mail.example.invalid"})
+    assert "web_url" in str(error.value)
 
 
 def test_quiet_hours_wrap_midnight_and_are_optional():

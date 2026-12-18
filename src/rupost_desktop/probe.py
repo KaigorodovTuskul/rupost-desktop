@@ -62,6 +62,16 @@ def self_test(settings: Settings) -> int:
         print(f"WinRT недоступен в этой сборке: {type(error).__name__}", file=sys.stderr)
         return 1
     print("WinRT-тост собирается; звук: " + settings.sound)
+
+    from .toast import ToastNotifier
+
+    clickable = type(ToastNotifier(settings)._instance()).__name__ == "InteractableWindowsToaster"
+    if clickable:
+        print("Клик по тосту: включён")
+    elif not settings.web_url:
+        print("Клик по тосту: выключен, не задан web_url")
+    else:
+        print("Клик по тосту: выключен, нужна регистрация --register")
     return 0
 
 
