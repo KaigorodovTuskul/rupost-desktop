@@ -1,8 +1,10 @@
 [project]
 name = "rupost-desktop"
 version = "0.2.0"
-description = "Single-user desktop notifier and reader for a RuPost IMAP mailbox"
+description = "RuPost mail notifications in the Windows tray: IMAP IDLE, native toasts, click opens the web client"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "imapclient>=3.0,<5",
