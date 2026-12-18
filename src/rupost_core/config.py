@@ -61,7 +61,7 @@ class Settings:
     ca_file: str | None = None
     use_idle: bool = True
     poll_interval: float = 90.0
-    idle_renew: float = 1200.0
+    idle_renew: float = 60.0
     socket_timeout: float = 20.0
     max_email_bytes: int = MAX_EMAIL_MB * 1024 * 1024
     hide_subject: bool = True
@@ -138,7 +138,7 @@ class Settings:
             ca_file=_text(data, "ca_file"),
             use_idle=_flag(data, "use_idle", True),
             poll_interval=_number(data, "poll_interval", 90, 86400),
-            idle_renew=_number(data, "idle_renew", 1200, 1740),
+            idle_renew=_number(data, "idle_renew", 60, 1740),
             socket_timeout=_number(data, "socket_timeout", 20, 120),
             max_email_bytes=int(_number(data, "max_email_mb", MAX_EMAIL_MB, 50) * 1024 * 1024),
             hide_subject=_flag(data, "hide_subject", True),

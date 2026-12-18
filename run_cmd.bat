@@ -1,0 +1,2 @@
+wt.exe
+pause
