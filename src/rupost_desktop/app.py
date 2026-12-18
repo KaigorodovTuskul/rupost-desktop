@@ -154,6 +154,9 @@ def run(config: Path | None = None) -> int:
     path = config or settings_file.default_config_path()
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setApplicationName("RuPost")
+    from .window import app_icon
+
+    app.setWindowIcon(app_icon())
     app.setQuitOnLastWindowClosed(False)
     loop = qasync.QEventLoop(app)
     asyncio.set_event_loop(loop)

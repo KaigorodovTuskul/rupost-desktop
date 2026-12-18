@@ -6,6 +6,5 @@
   "web_url": "https://mail.example.invalid/",
   "use_idle": true,
   "hide_subject": false,
-  "sound": "mail",
-  "run_at_logon": true
+  "sound": "mail"
 }

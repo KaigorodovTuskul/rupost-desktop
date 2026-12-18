@@ -1,6 +1,6 @@
 [project]
 name = "rupost-desktop"
-version = "0.1.0"
+version = "0.2.0"
 description = "Single-user desktop notifier and reader for a RuPost IMAP mailbox"
 readme = "README.md"
 requires-python = ">=3.11"

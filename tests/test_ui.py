@@ -138,3 +138,54 @@ def test_finish_jumps_to_the_page_with_the_error(qapp):
         assert dialog.result_settings() is None
     finally:
         dialog.deleteLater()
+
+
+def test_mark_all_read_clears_the_unread_count(qapp, settings, store):
+    account = settings.account_key
+    store.ensure_epoch(account, 1, 0)
+    store.enqueue(
+        account,
+        1,
+        2,
+        [
+            (1, CardHead("A <a@example.invalid>", "one", "")),
+            (2, CardHead("B <b@example.invalid>", "two", "")),
+        ],
+    )
+    window = MainWindow(settings, store)
+    try:
+        assert store.unread(account) == 2
+        assert "2" in window.unread_label.text()
+        window.mark_all_read()
+        assert store.unread(account) == 0
+        assert window.unread_label.text() == ""
+    finally:
+        window.quit()
+        window.deleteLater()
+
+
+def test_selected_letter_toggles_between_read_and_unread(qapp, settings, store):
+    account = settings.account_key
+    store.ensure_epoch(account, 1, 0)
+    store.enqueue(account, 1, 1, [(1, CardHead("A <a@example.invalid>", "one", ""))])
+    window = MainWindow(settings, store)
+    try:
+        window.table.selectRow(0)
+        card_id = window._selected_card_id()
+        assert window.mark_selected(unread=False) is True
+        assert store.card(account, card_id).unread is False
+        assert window.read_action.isEnabled() is False
+        assert window.mark_selected(unread=True) is True
+        assert store.card(account, card_id).unread is True
+        assert window.unread_action.isEnabled() is False
+    finally:
+        window.quit()
+        window.deleteLater()
+
+
+def test_application_icon_is_available_with_and_without_unread(qapp):
+    from rupost_desktop.window import app_icon
+
+    assert app_icon().isNull() is False
+    assert app_icon(True).isNull() is False
+    assert app_icon().pixmap(64, 64).size().width() == 64

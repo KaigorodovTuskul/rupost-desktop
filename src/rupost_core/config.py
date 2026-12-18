@@ -67,7 +67,6 @@ class Settings:
     sound: str = "mail"
     quiet_from: int | None = None
     quiet_to: int | None = None
-    run_at_logon: bool = True
     data_path: Path = field(default_factory=lambda: default_root() / "state.sqlite3")
     log_path: Path = field(default_factory=lambda: default_root() / "app.log")
 
@@ -90,7 +89,6 @@ class Settings:
             "use_idle": self.use_idle,
             "hide_subject": self.hide_subject,
             "sound": self.sound,
-            "run_at_logon": self.run_at_logon,
         }
         if self.ca_file:
             data["ca_file"] = self.ca_file
@@ -145,7 +143,6 @@ class Settings:
             sound=sound,
             quiet_from=quiet.get("quiet_from"),
             quiet_to=quiet.get("quiet_to"),
-            run_at_logon=_flag(data, "run_at_logon", True),
             data_path=root / "state.sqlite3",
             log_path=root / "app.log",
         )
