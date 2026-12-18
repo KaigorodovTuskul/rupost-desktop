@@ -2,7 +2,6 @@
 
 __all__ = [
     "config",
-    "content",
     "diagnostics",
     "mail",
     "models",

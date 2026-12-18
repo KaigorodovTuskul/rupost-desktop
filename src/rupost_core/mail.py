@@ -11,7 +11,6 @@ from imapclient import IMAPClient
 from imapclient.exceptions import IMAPClientError, LoginError
 
 from .config import Settings
-from .content import ActionError, parse_message
 from .diagnostics import error_details
 from .models import CardHead
 
@@ -125,34 +124,6 @@ class MailReader:
             raw = next((v for k, v in fields.items() if k.startswith(b"BODY[")), b"")
             messages.append((uid, parse_headers(raw)))
         return selected[-1], messages, len(uids) > BATCH_SIZE
-
-    def read_message(self, epoch: int, uid: int):
-        if self.client is None:
-            self.connect()
-        current, _ = self.snapshot()
-        if current != epoch:
-            raise ActionError("Ссылка устарела после изменения ящика. Откройте новую карточку.")
-        self.operation = "fetch_size"
-        info = self.client.fetch([uid], ["RFC822.SIZE"])
-        if uid not in info:
-            raise ActionError("Письмо удалено или перемещено в другую папку.")
-        size = info[uid].get(b"RFC822.SIZE")
-        if not isinstance(size, int) or size < 0:
-            raise ActionError("Сервер не сообщил корректный размер письма.")
-        if size > self.settings.max_email_bytes:
-            raise ActionError("Письмо превышает лимит загрузки MAX_EMAIL_MB.")
-        self.operation = "fetch_message"
-        response = self.client.fetch([uid], [f"BODY.PEEK[]<0.{self.settings.max_email_bytes + 1}>"])
-        if uid not in response:
-            raise ActionError("Письмо больше не доступно.")
-        raw = next((v for k, v in response[uid].items() if k.startswith(b"BODY[")), None)
-        if not isinstance(raw, bytes):
-            raise ActionError("Сервер не вернул содержимое письма.")
-        if len(raw) > self.settings.max_email_bytes:
-            raise ActionError("Письмо превышает лимит загрузки MAX_EMAIL_MB.")
-        if len(raw) != size:
-            raise ActionError("Сервер вернул неполное письмо. Повторите загрузку позже.")
-        return parse_message(raw)
 
     def wait(self, stopped: threading.Event) -> None:
         if not self.can_idle:

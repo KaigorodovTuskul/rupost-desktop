@@ -134,12 +134,6 @@ class MailWatcher:
                 await self.wait_stop(delay)
                 attempt += 1
 
-    async def read_card(self, epoch: int, uid: int):
-        wake = getattr(self.reader, "wake", None)
-        if wake is not None:
-            wake.set()
-        return await self.mail_call(self.reader.read_message, epoch, uid)
-
     def status(self) -> str:
         synced = (
             self.last_sync.strftime("%Y-%m-%d %H:%M:%S UTC") if self.last_sync else "ещё не было"

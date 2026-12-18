@@ -67,6 +67,10 @@ def main(argv: list[str] | None = None) -> int:
         "--self-test", action="store_true", help="проверить сборку тостов, ничего не показывая"
     )
     parser.add_argument(
+        "--register", action="store_true", help="включить клик по тосту (запись в HKCU)"
+    )
+    parser.add_argument("--unregister", action="store_true", help="убрать регистрацию клика")
+    parser.add_argument(
         "--seconds", type=float, default=0, help="остановиться через N секунд (0 — до Ctrl+C)"
     )
     args = parser.parse_args(argv)
@@ -80,11 +84,32 @@ def main(argv: list[str] | None = None) -> int:
         print("Настройка email_user должна быть адресом почты.", file=sys.stderr)
         return 2
 
+    if args.register or args.unregister:
+        from .toast import register, unregister
+
+        try:
+            if args.unregister:
+                unregister()
+                print("Регистрация уведомлений удалена.")
+            else:
+                register()
+                print("Уведомления зарегистрированы. Клик по тосту откроет веб-клиент.")
+        except Exception as error:
+            print(f"Не удалось изменить регистрацию: {type(error).__name__}", file=sys.stderr)
+            return 1
+        return 0
+
     if args.check_config:
         print("Конфигурация корректна. Сетевые подключения не выполнялись.")
         print(f"Ящик: {settings.imap_folder} на {settings.imap_server}:{settings.imap_port}")
         visible = "видна" if settings.hide_subject is False else "скрыта"
         print(f"Звук: {settings.sound}; тема в тосте: {visible}")
+        print(f"Веб-клиент: {settings.web_url or 'не задан'}")
+        if settings.web_url:
+            from .toast import registration_present
+
+            clicks = "включён" if registration_present() else "выключен, нужен --register"
+            print(f"Клик по тосту: {clicks}")
         print(f"Данные: {settings.data_path}")
         print(f"Журнал: {settings.log_path}")
         return 0

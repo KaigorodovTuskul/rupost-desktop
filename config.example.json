@@ -3,8 +3,9 @@
   "imap_port": 993,
   "email_user": "user@example.invalid",
   "imap_folder": "INBOX",
+  "web_url": "https://mail.example.invalid/",
   "use_idle": true,
-  "hide_subject": true,
+  "hide_subject": false,
   "sound": "mail",
   "run_at_logon": true
 }
