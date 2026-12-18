@@ -1,6 +1,7 @@
 """Settings form shared by the first-run wizard and later edits."""
 
 import logging
+import re
 import threading
 
 from PySide6.QtCore import Signal
@@ -26,6 +27,7 @@ log = logging.getLogger(__name__)
 
 PAGES = ("Сервер", "Учётная запись", "Уведомления")
 SOUNDS = (("Почтовый звук", "mail"), ("Обычный", "default"), ("Без звука", "silent"))
+EMAIL = re.compile(r"[^\s@]+@[^\s@]+")
 
 
 class SettingsDialog(QDialog):
@@ -62,6 +64,9 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(self.heading)
         layout.addWidget(self.stack)
+        self.message = QLabel()
+        self.message.setWordWrap(True)
+        layout.addWidget(self.message)
         layout.addWidget(self.buttons)
         self.stack.currentChanged.connect(self._sync_buttons)
         self._sync_buttons()
@@ -137,6 +142,7 @@ class SettingsDialog(QDialog):
                 self.sound.setCurrentIndex(index)
             self.hide_subject.setChecked(current.hide_subject)
         self.stack.setCurrentIndex(0)
+        self._clear()
         self._sync_buttons()
 
     def collect(self) -> Settings | None:
@@ -154,10 +160,10 @@ class SettingsDialog(QDialog):
                 }
             )
         except ConfigError as error:
-            self.test_result.setText(str(error))
+            self._warn(str(error))
             return None
-        if "@" not in settings.email_user:
-            self.test_result.setText("Адрес почты должен содержать @")
+        if not EMAIL.fullmatch(settings.email_user):
+            self._warn("Адрес почты должен быть вида user@example.invalid")
             return None
         return settings.with_password(self.password.text())
 
@@ -177,23 +183,51 @@ class SettingsDialog(QDialog):
         self.finish.setVisible(last)
 
     def _back(self) -> None:
+        self._clear()
         self.stack.setCurrentIndex(max(0, self.stack.currentIndex() - 1))
 
+    def _warn(self, text: str) -> bool:
+        self.message.setText(text)
+        self.message.setStyleSheet("color: #b3261e;")
+        return False
+
+    def _clear(self) -> None:
+        self.message.setText("")
+
+    def _validate_page(self, index: int) -> bool:
+        """Only the fields of the current page: the rest is not filled in yet."""
+        if index == 0:
+            server = self.server.text().strip()
+            if not server:
+                return self._warn("Укажите адрес IMAP-сервера.")
+            if any(character.isspace() for character in server):
+                return self._warn("В адресе сервера не должно быть пробелов.")
+            if not self.folder.text().strip():
+                return self._warn("Укажите папку, например INBOX.")
+            return True
+        if index == 1:
+            if not EMAIL.fullmatch(self.user.text().strip()):
+                return self._warn("Адрес почты должен быть вида user@example.invalid")
+            if not self.password.text():
+                return self._warn("Введите пароль: без него вход невозможен.")
+            return True
+        return self.collect() is not None
+
     def _next(self) -> None:
-        if self.collect() is None:
+        if not self._validate_page(self.stack.currentIndex()):
             return
-        if self.stack.currentIndex() == 1 and not self.password.text():
-            self.test_result.setText("Введите пароль: без него вход невозможен.")
-            return
+        self._clear()
         self.stack.setCurrentIndex(min(self.stack.count() - 1, self.stack.currentIndex() + 1))
 
     def _accept(self) -> None:
+        for index in range(self.stack.count()):
+            if not self._validate_page(index):
+                self.stack.setCurrentIndex(index)
+                return
         settings = self.collect()
         if settings is None:
             return
-        if not settings.email_pass:
-            self.test_result.setText("Введите пароль: без него вход невозможен.")
-            return
+        self._clear()
         self._result = settings
         self.accept()
 
