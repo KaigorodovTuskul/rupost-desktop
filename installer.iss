@@ -52,7 +52,7 @@ Filename: "{app}\{#AppExe}"; Parameters: "--register"; Flags: runhidden waitunti
 Filename: "{app}\{#AppExe}"; Description: "Запустить {#AppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{app}\{#AppExe}"; Parameters: "--unregister"; Flags: runhidden waituntilterminated
+Filename: "{app}\{#AppExe}"; Parameters: "--unregister"; Flags: runhidden waituntilterminated; RunOnceId: "unregister-toast"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
