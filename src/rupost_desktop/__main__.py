@@ -47,6 +47,11 @@ def configure_logging(settings: Settings) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Redirected output would otherwise use the ANSI code page and mangle Cyrillic.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(
         prog="rupost-desktop", description="Уведомления RuPost в трее Windows"
     )
@@ -58,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
         "--probe", action="store_true", help="прототип: слушать ящик и показывать тосты"
     )
     parser.add_argument("--dry-run", action="store_true", help="печатать карточки вместо тостов")
+    parser.add_argument(
+        "--self-test", action="store_true", help="проверить сборку тостов, ничего не показывая"
+    )
     parser.add_argument(
         "--seconds", type=float, default=0, help="остановиться через N секунд (0 — до Ctrl+C)"
     )
@@ -80,6 +88,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Данные: {settings.data_path}")
         print(f"Журнал: {settings.log_path}")
         return 0
+
+    if args.self_test:
+        from .probe import self_test
+
+        return self_test(settings)
 
     if not args.probe:
         print(

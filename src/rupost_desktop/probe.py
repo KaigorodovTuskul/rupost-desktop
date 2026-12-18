@@ -37,6 +37,34 @@ def with_password(settings: Settings) -> Settings:
     return settings.with_password(getpass.getpass(f"Пароль для {settings.email_user}: "))
 
 
+def self_test(settings: Settings) -> int:
+    """Prove the frozen build has a working toast stack, without showing anything."""
+    from rupost_core.models import Card
+
+    from .toast import audio_for, title_and_body
+
+    sample = Card(
+        id=1,
+        epoch=1,
+        uid=1,
+        sender="Alice <alice@example.invalid>",
+        subject="Проверка сборки",
+        date="",
+        received=0.0,
+        unread=True,
+    )
+    try:
+        from windows_toasts import Toast
+
+        title, body = title_and_body([sample], settings.hide_subject)
+        Toast(text_fields=[title, body], audio=audio_for(settings))
+    except Exception as error:
+        print(f"WinRT недоступен в этой сборке: {type(error).__name__}", file=sys.stderr)
+        return 1
+    print("WinRT-тост собирается; звук: " + settings.sound)
+    return 0
+
+
 async def probe(settings: Settings, seconds: float, dry_run: bool) -> int:
     notifier = ConsoleNotifier() if dry_run else ToastNotifier(settings)
     with InstanceLock(settings.data_path):
