@@ -1,0 +1,37 @@
+[project]
+name = "rupost-desktop"
+version = "0.1.0"
+description = "Single-user desktop notifier and reader for a RuPost IMAP mailbox"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "imapclient>=3.0,<5",
+]
+
+[project.scripts]
+rupost-desktop = "rupost_desktop.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "pytest-asyncio>=0.25,<2", "ruff>=0.11,<1"]
+toast = ["Windows-Toasts>=1.4,<2"]
+gui = ["PySide6>=6.7,<7", "qasync>=0.27,<0.28", "keyring>=25,<26"]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rupost_core", "src/rupost_desktop"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]

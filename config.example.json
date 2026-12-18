@@ -1,0 +1,10 @@
+{
+  "imap_server": "imap.example.invalid",
+  "imap_port": 993,
+  "email_user": "user@example.invalid",
+  "imap_folder": "INBOX",
+  "use_idle": true,
+  "hide_subject": true,
+  "sound": "mail",
+  "run_at_logon": true
+}
