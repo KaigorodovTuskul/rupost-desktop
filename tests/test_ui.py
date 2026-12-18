@@ -51,7 +51,7 @@ def test_missing_password_blocks_progress(qapp, settings):
         dialog._next()
         dialog._next()
         assert dialog.stack.currentIndex() == 1
-        assert "пароль" in dialog.test_result.text().lower()
+        assert "пароль" in dialog.message.text().lower()
     finally:
         dialog.deleteLater()
 
@@ -61,7 +61,7 @@ def test_invalid_web_url_is_reported_not_accepted(qapp, settings):
     try:
         dialog.web_url.setText("mail.example.invalid")
         assert dialog.collect() is None
-        assert "web_url" in dialog.test_result.text()
+        assert "web_url" in dialog.message.text()
     finally:
         dialog.deleteLater()
 
@@ -92,3 +92,49 @@ def test_window_lists_cards_and_counts_unread(qapp, settings, store):
     finally:
         window.quit()
         window.deleteLater()
+
+
+def test_next_advances_before_credentials_exist(qapp):
+    """Regression: page one must not validate fields typed on page two."""
+    dialog = SettingsDialog(None, first_run=True)
+    try:
+        dialog.server.setText("imap.example.invalid")
+        dialog._next()
+        assert dialog.stack.currentIndex() == 1
+        assert dialog.message.text() == ""
+    finally:
+        dialog.deleteLater()
+
+
+def test_empty_server_blocks_and_explains(qapp):
+    dialog = SettingsDialog(None, first_run=True)
+    try:
+        dialog._next()
+        assert dialog.stack.currentIndex() == 0
+        assert "сервер" in dialog.message.text().lower()
+    finally:
+        dialog.deleteLater()
+
+
+def test_password_is_required_to_leave_the_account_page(qapp):
+    dialog = SettingsDialog(None, first_run=True)
+    try:
+        dialog.server.setText("imap.example.invalid")
+        dialog._next()
+        dialog.user.setText("user@example.invalid")
+        dialog._next()
+        assert dialog.stack.currentIndex() == 1
+        assert "пароль" in dialog.message.text().lower()
+    finally:
+        dialog.deleteLater()
+
+
+def test_finish_jumps_to_the_page_with_the_error(qapp):
+    dialog = SettingsDialog(None, first_run=True)
+    try:
+        dialog.web_url.setText("mail.example.invalid")
+        dialog.finish.click()
+        assert dialog.stack.currentIndex() == 0
+        assert dialog.result_settings() is None
+    finally:
+        dialog.deleteLater()
