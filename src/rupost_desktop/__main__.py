@@ -39,12 +39,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def toggle_registration(unregister: bool) -> int:
+def toggle_registration(remove: bool) -> int:
     """Touch HKCU only; this runs from the installer, before any config exists."""
     from .toast import register, unregister
 
     try:
-        if unregister:
+        if remove:
             unregister()
             print("Регистрация уведомлений удалена.")
         else:
