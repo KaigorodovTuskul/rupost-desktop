@@ -39,7 +39,26 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def toggle_registration(unregister: bool) -> int:
+    """Touch HKCU only; this runs from the installer, before any config exists."""
+    from .toast import register, unregister
+
+    try:
+        if unregister:
+            unregister()
+            print("Регистрация уведомлений удалена.")
+        else:
+            register()
+            print("Уведомления зарегистрированы. Клик по тосту откроет веб-клиент.")
+    except Exception as error:
+        print(f"Не удалось изменить регистрацию: {type(error).__name__}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def run_checks(args, path: Path) -> int:
+    if args.register or args.unregister:
+        return toggle_registration(args.unregister)
     try:
         settings = Settings.load(path)
     except ConfigError as error:
@@ -48,21 +67,6 @@ def run_checks(args, path: Path) -> int:
     if not EMAIL.fullmatch(settings.email_user):
         print("Настройка email_user должна быть адресом почты.", file=sys.stderr)
         return 2
-
-    if args.register or args.unregister:
-        from .toast import register, unregister
-
-        try:
-            if args.unregister:
-                unregister()
-                print("Регистрация уведомлений удалена.")
-            else:
-                register()
-                print("Уведомления зарегистрированы. Клик по тосту откроет веб-клиент.")
-        except Exception as error:
-            print(f"Не удалось изменить регистрацию: {type(error).__name__}", file=sys.stderr)
-            return 1
-        return 0
 
     if args.self_test:
         from .probe import self_test

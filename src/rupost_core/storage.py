@@ -184,6 +184,12 @@ class Store:
                 "UPDATE inbox SET unread=0 WHERE account=? AND id=?", (account, card_id)
             )
 
+    def mark_unread(self, account: str, card_id: int) -> None:
+        with self.db:
+            self.db.execute(
+                "UPDATE inbox SET unread=1 WHERE account=? AND id=?", (account, card_id)
+            )
+
     def mark_all_read(self, account: str) -> None:
         with self.db:
             self.db.execute(
