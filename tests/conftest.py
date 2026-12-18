@@ -10,6 +10,9 @@ from pathlib import Path
 
 import pytest
 
+# Qt must run without a display in tests.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
 from rupost_core.config import Settings
 from rupost_core.storage import Store
 
@@ -71,6 +74,30 @@ def settings(tmp_path):
     return replace(
         base, data_path=tmp_path / "state.sqlite3", log_path=tmp_path / "app.log"
     ).with_password(PASSWORD)
+
+
+@pytest.fixture
+def vault(monkeypatch):
+    """In-memory stand-in for the Windows Credential Locker."""
+    import keyring
+
+    stored: dict[tuple[str, str], str] = {}
+
+    def get_password(service, username):
+        return stored.get((service, username))
+
+    def set_password(service, username, password):
+        stored[(service, username)] = password
+
+    def delete_password(service, username):
+        if (service, username) not in stored:
+            raise keyring.errors.PasswordDeleteError("not found")
+        del stored[(service, username)]
+
+    monkeypatch.setattr(keyring, "get_password", get_password)
+    monkeypatch.setattr(keyring, "set_password", set_password)
+    monkeypatch.setattr(keyring, "delete_password", delete_password)
+    return stored
 
 
 @pytest.fixture

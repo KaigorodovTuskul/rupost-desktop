@@ -14,7 +14,7 @@ rupost-desktop = "rupost_desktop.__main__:main"
 [dependency-groups]
 dev = ["pytest>=8,<10", "pytest-asyncio>=0.25,<2", "ruff>=0.11,<1"]
 toast = ["Windows-Toasts>=1.4,<2"]
-gui = ["PySide6>=6.7,<7", "qasync>=0.27,<0.28", "keyring>=25,<26"]
+gui = ["PySide6-Essentials>=6.7,<6.8", "qasync>=0.27,<0.28", "keyring>=25,<26"]
 packaging = ["pyinstaller>=6.10,<7"]
 
 [build-system]

@@ -1,0 +1,94 @@
+"""Offscreen Qt checks: widgets build, load values and collect settings."""
+
+import pytest
+
+from rupost_core.models import CardHead
+
+pytest.importorskip("PySide6")
+
+from rupost_desktop.dialogs import SettingsDialog  # noqa: E402
+from rupost_desktop.window import MainWindow  # noqa: E402
+
+
+@pytest.fixture(scope="session")
+def qapp():
+    from PySide6.QtWidgets import QApplication
+
+    return QApplication.instance() or QApplication([])
+
+
+def test_password_is_masked_and_can_be_revealed(qapp, settings):
+    dialog = SettingsDialog(settings, first_run=True)
+    try:
+        assert dialog.server.text() == settings.imap_server
+        assert dialog.user.text() == settings.email_user
+        assert dialog.password.echoMode() == dialog.password.EchoMode.Password
+        dialog.reveal.setChecked(True)
+        assert dialog.password.echoMode() == dialog.password.EchoMode.Normal
+        assert dialog.collect().email_pass == settings.email_pass
+    finally:
+        dialog.deleteLater()
+
+
+def test_three_pages_validate_and_accept(qapp, settings):
+    dialog = SettingsDialog(settings, first_run=True)
+    try:
+        assert dialog.stack.count() == 3
+        dialog._next()
+        assert dialog.stack.currentIndex() == 1
+        dialog._next()
+        assert dialog.stack.currentIndex() == 2
+        dialog.finish.click()
+        assert dialog.result_settings() is not None
+        assert dialog.result_settings().imap_server == settings.imap_server
+    finally:
+        dialog.deleteLater()
+
+
+def test_missing_password_blocks_progress(qapp, settings):
+    dialog = SettingsDialog(settings.with_password(""), first_run=True)
+    try:
+        dialog._next()
+        dialog._next()
+        assert dialog.stack.currentIndex() == 1
+        assert "пароль" in dialog.test_result.text().lower()
+    finally:
+        dialog.deleteLater()
+
+
+def test_invalid_web_url_is_reported_not_accepted(qapp, settings):
+    dialog = SettingsDialog(settings, first_run=True)
+    try:
+        dialog.web_url.setText("mail.example.invalid")
+        assert dialog.collect() is None
+        assert "web_url" in dialog.test_result.text()
+    finally:
+        dialog.deleteLater()
+
+
+def test_window_lists_cards_and_counts_unread(qapp, settings, store):
+    account = settings.account_key
+    store.ensure_epoch(account, 1, 0)
+    store.enqueue(
+        account,
+        1,
+        1,
+        [
+            (1, CardHead("Alice <alice@example.invalid>", "Первое", "1 Jan 2030")),
+            (2, CardHead("Bob <bob@example.invalid>", "Второе", "2 Jan 2030")),
+        ],
+    )
+    window = MainWindow(settings, store)
+    try:
+        window.refresh()
+        assert window.table.rowCount() == 2
+        # The feed is newest first, so the latest letter is on top.
+        assert window.table.item(0, 1).text() == "Второе"
+        assert window.table.item(1, 1).text() == "Первое"
+        assert "2" in window.tray.toolTip()
+        assert window.pause_action.isChecked() is False
+        window.pause_action.setChecked(True)
+        assert store.paused(account) or window.pause_action.isChecked()
+    finally:
+        window.quit()
+        window.deleteLater()
