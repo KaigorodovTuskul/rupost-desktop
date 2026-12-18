@@ -47,6 +47,19 @@ uv run rupost-desktop --probe config.json          # прототип: почт�
 `config.json` создаётся вручную на этом шаге; пароль туда не записывается.
 Пример — `config.example.json`.
 
+## Сборка
+
+```bash
+uv sync --group toast --group packaging
+uv run pyinstaller --noconfirm --onedir --console --name rupost-probe --paths src launcher.py
+./dist/rupost-probe/rupost-probe.exe config.example.json --self-test
+```
+
+Проверено: one-folder сборка занимает 27 МБ, `winrt-*` подхватывается
+автоматически, дополнительные hooks не нужны, `--self-test` проходит в
+замороженном exe. Флаг `--windowed` появится вместе с окном на шаге 3,
+установщик (Inno Setup, per-user, без прав администратора) — на шаге 4.
+
 ## Ограничения
 
 - Windows 10/11, только один пользователь и один ящик.
